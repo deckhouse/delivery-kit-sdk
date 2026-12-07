@@ -117,25 +117,34 @@ func createTempDir(prefix string) (string, error) {
 	return tmpDir, nil
 }
 
+const (
+	requiredMkfsVersion = "1.8.10"
+	// mkfsCompatLabel marks a mkfs.erofs build of another version whose maintainers guarantee
+	// byte-identical images to requiredMkfsVersion. The build appends it to its version
+	// as a pre-release ("1.9.4-erofs-compat-1.8.10") or build metadata ("1.9.4+erofs-compat-1.8.10") suffix.
+	mkfsCompatLabel = "erofs-compat-" + requiredMkfsVersion
+)
+
+// mkfsVersionRegex parses only the version line, so a version-like string elsewhere
+// in the output (stderr, a label suffix after a two-component version) is never taken.
+var mkfsVersionRegex = regexp.MustCompile(`(?m)^mkfs\.erofs \(erofs-utils\) ((\d+\.\d+\.\d+)(\S*))\s*$`)
+
 func validateMkfsVersion(ctx context.Context) error {
 	versionOutput, err := runCommand(ctx, "mkfs.erofs", "--version")
-	var versionMatch string
+	var version string
 	if err != nil {
-		versionMatch = fmt.Sprintf("undefined (error: %v)", err)
+		version = fmt.Sprintf("undefined (error: %v)", err)
+	} else if m := mkfsVersionRegex.FindStringSubmatch(versionOutput); m == nil {
+		version = "undefined"
 	} else {
-		versionRegex := regexp.MustCompile(`\d+\.\d+\.\d+`)
-		versionMatch = versionRegex.FindString(versionOutput)
-		if versionMatch == "" {
-			versionMatch = "undefined"
+		version = m[1]
+		core, suffix := m[2], m[3]
+		if core == requiredMkfsVersion || suffix == "-"+mkfsCompatLabel || suffix == "+"+mkfsCompatLabel {
+			return nil
 		}
 	}
 
-	requiredVersion := "1.8.10"
-	if versionMatch != requiredVersion {
-		return fmt.Errorf("mkfs.erofs version %s does not match the required version %s", versionMatch, requiredVersion)
-	}
-
-	return nil
+	return fmt.Errorf("mkfs.erofs version %s is neither %s nor labeled %s", version, requiredMkfsVersion, mkfsCompatLabel)
 }
 
 func CreateErofsImage(ctx context.Context, rc io.Reader, erofsPath, mkfsBuildTimestamp string) error {
