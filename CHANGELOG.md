@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.5](https://github.com/deckhouse/delivery-kit-sdk/compare/v1.4.4...v1.4.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **integrity, dmverity:** accept mkfs.erofs builds labeled erofs-compat-1.8.10 ([#116](https://github.com/deckhouse/delivery-kit-sdk/issues/116)) ([4edb078](https://github.com/deckhouse/delivery-kit-sdk/commit/4edb078cea19dc3a8d8dad849a74a2bd602746b4))
+
 ## [1.4.4](https://github.com/deckhouse/delivery-kit-sdk/compare/v1.4.3...v1.4.4) (2026-10-18)
 
 
